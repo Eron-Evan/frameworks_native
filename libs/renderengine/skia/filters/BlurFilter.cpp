@@ -397,37 +397,31 @@ static constexpr const char* kLiquidGlassProperty = "persist.sys.synkaeon.liquid
 static constexpr const char* kDexGlassProperty = "sys.synkaeon.liquid_glass.dex";
 static constexpr const char* kLiquidGlassStyleProperty = "persist.sys.synkaeon.liquid_glass_style";
 
-// A system property's value, re-read only when it changes.
+// A system property's value, re-read only when some property has changed. The prop_info is looked
+// up again each time rather than kept: root tools can compact the property area while we run
+// (resetprop -c), which leaves a kept pointer in the middle of other data.
 class CachedProperty {
 public:
     explicit CachedProperty(const char* name) : mName(name) {}
 
     const std::string& get() {
-        if (mInfo == nullptr) {
-            const uint32_t area = __system_property_area_serial();
-            if (area == mAreaSerial) return mValue;
-            mAreaSerial = area;
-            mInfo = __system_property_find(mName);
-            if (mInfo == nullptr) return mValue;
-        }
-        const uint32_t serial = __system_property_serial(mInfo);
-        if (serial != mSerial) {
-            mSerial = serial;
-            __system_property_read_callback(
-                    mInfo,
-                    [](void* cookie, const char*, const char* value, uint32_t) {
-                        *static_cast<std::string*>(cookie) = value;
-                    },
-                    &mValue);
-        }
+        const uint32_t area = __system_property_area_serial();
+        if (area == mAreaSerial) return mValue;
+        mAreaSerial = area;
+        const prop_info* info = __system_property_find(mName);
+        if (info == nullptr) return mValue;
+        __system_property_read_callback(
+                info,
+                [](void* cookie, const char*, const char* value, uint32_t) {
+                    *static_cast<std::string*>(cookie) = value;
+                },
+                &mValue);
         return mValue;
     }
 
 private:
     const char* mName;
-    const prop_info* mInfo = nullptr;
     uint32_t mAreaSerial = UINT32_MAX;
-    uint32_t mSerial = UINT32_MAX;
     std::string mValue;
 };
 
