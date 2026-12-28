@@ -82,7 +82,7 @@ const SkString kEffectSource_BlurFilter_MixEffect(R"(
     "    return lens.y * tan(incident - refracted) / lens.w;\n"                    \
     "}\n"
 
-// Evolution Liquid Glass: the rim refracts, the colours behind are lifted and the rim catches light
+// Synkaeon Liquid Glass: the rim refracts, the colours behind are lifted and the rim catches light
 const SkString kEffectSource_LiquidGlassEffect(LENS_SKSL R"(
     uniform shader blurredInput;
     uniform shader originalInput;
@@ -242,7 +242,7 @@ const SkString kEffectSource_CosGlassEffect(LENS_SKSL R"(
         }
         return c;
     }
-    // Evolver's edge highlight (Settings.Global ax_blur_rim_*), as the client painter
+    // SynkLab's edge highlight (Settings.Global ax_blur_rim_*), as the client painter
     // draws it: axRim[0] 1 frosted, 2 directional; see BlurFilter::drawBlurRegion.
     float axEdgeProfile(float x) {
         if (x <= 0.0 || x >= 1.0) return 0.0;
@@ -384,11 +384,11 @@ const SkString kEffectSource_CosGlassEffect(LENS_SKSL R"(
     }
 )");
 
-static constexpr const char* kLiquidGlassProperty = "persist.sys.evolution.liquid_glass";
+static constexpr const char* kLiquidGlassProperty = "persist.sys.synkaeon.liquid_glass";
 // The names of the screens running a DeX desktop, separated by '|', which have Liquid Glass even
 // with the system switch off.
-static constexpr const char* kDexGlassProperty = "sys.evolution.liquid_glass.dex";
-static constexpr const char* kLiquidGlassStyleProperty = "persist.sys.evolution.liquid_glass_style";
+static constexpr const char* kDexGlassProperty = "sys.synkaeon.liquid_glass.dex";
+static constexpr const char* kLiquidGlassStyleProperty = "persist.sys.synkaeon.liquid_glass_style";
 
 // A system property's value, re-read only when it changes.
 class CachedProperty {
@@ -454,7 +454,7 @@ static bool liquidGlassEnabledFor(const std::string& namePlusId) {
     return false;
 }
 
-// A Liquid Glass value overridden live from debug.evolution.lg.sf.<name>, for matching the material by eye.
+// A Liquid Glass value overridden live from debug.synkaeon.lg.sf.<name>, for matching the material by eye.
 static float tune(const char* name, float fallback) {
     static std::mutex lock;
     static std::map<std::string, std::unique_ptr<CachedProperty>> props;
@@ -462,7 +462,7 @@ static float tune(const char* name, float fallback) {
     auto& prop = props[name];
     if (prop == nullptr) {
         prop = std::make_unique<CachedProperty>(
-                strdup((std::string("debug.evolution.lg.sf.") + name).c_str()));
+                strdup((std::string("debug.synkaeon.lg.sf.") + name).c_str()));
     }
     const std::string& value = prop->get();
     if (value.empty()) return fallback;
@@ -494,13 +494,13 @@ struct GlassLens {
 // How far glass rims refract, from the Liquid Glass Refraction setting: 0-100% of the
 // strongest bend, 60% by default. debug.lg.sf.lens overrides it while tuning.
 static float refractionStrength() {
-    static CachedProperty percent("persist.sys.evolution.liquid_glass_refraction");
+    static CachedProperty percent("persist.sys.synkaeon.liquid_glass_refraction");
     const std::string& value = percent.get();
     const int amount = std::clamp(value.empty() ? 60 : std::atoi(value.c_str()), 0, 100);
     return std::max(tune("lens", amount * 0.015f), 0.0f);
 }
 
-// Evolver's appearance sliders, in percent, set by the window manager.
+// SynkLab's appearance sliders, in percent, set by the window manager.
 static int lookPercent(CachedProperty& prop, int fallback, int lo, int hi) {
     const std::string& value = prop.get();
     return std::clamp(value.empty() ? fallback : std::atoi(value.c_str()), lo, hi);
@@ -508,12 +508,12 @@ static int lookPercent(CachedProperty& prop, int fallback, int lo, int hi) {
 
 // -1 darkest to 1 lightest.
 static float glassTint() {
-    static CachedProperty prop("persist.sys.evolution.liquid_glass_tint");
+    static CachedProperty prop("persist.sys.synkaeon.liquid_glass_tint");
     return lookPercent(prop, 0, -100, 100) / 100.0f;
 }
 
 static float glassHighlight() {
-    static CachedProperty prop("persist.sys.evolution.liquid_glass_highlight");
+    static CachedProperty prop("persist.sys.synkaeon.liquid_glass_highlight");
     return lookPercent(prop, 100, 0, 200) / 100.0f;
 }
 
@@ -527,7 +527,7 @@ static void applyGlassTint(float& gain, float& lift) {
     }
 }
 
-// Evolver's edge highlight, mirrored by the window manager from Settings.Global
+// SynkLab's edge highlight, mirrored by the window manager from Settings.Global
 // ax_blur_rim_*: style (0 frosted, 1 directional), strength %, light angle, light %, opposite %,
 // angle range %, glass edge (0.1 dp), glass edge power (0.1), top %, bottom %, side %,
 // edge (0.1 dp), glow depth (0.1 dp), glow %, corner width %, corner alpha %, corner taper (0.1),
@@ -541,7 +541,7 @@ struct AxRim {
 static float densityScale();
 
 static const AxRim& axRim() {
-    static CachedProperty prop("persist.sys.evolution.liquid_glass_rim");
+    static CachedProperty prop("persist.sys.synkaeon.liquid_glass_rim");
     static std::string parsed("\x01");
     static AxRim rim;
     const std::string& value = prop.get();
@@ -580,10 +580,10 @@ static const AxRim& axRim() {
     return rim;
 }
 
-// Evolver's blur tint (Settings.Global ax_blur_tint_override_*), resolved to hex ARGB
+// SynkLab's blur tint (Settings.Global ax_blur_tint_override_*), resolved to hex ARGB
 // by the window manager. Empty when off.
 static SkV4 axTint() {
-    static CachedProperty prop("persist.sys.evolution.liquid_glass_ax_tint");
+    static CachedProperty prop("persist.sys.synkaeon.liquid_glass_ax_tint");
     static std::string parsed("\x01");
     static SkV4 tint{0, 0, 0, 0};
     const std::string& value = prop.get();
@@ -889,7 +889,7 @@ void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
         const float corner = effectRegion.radii(SkRRect::kUpperLeft_Corner).fX;
         float edge[16] = {};
         float glow[9] = {};
-        // The cards' materials take Evolver's edge highlight and tint in place of
+        // The cards' materials take SynkLab's edge highlight and tint in place of
         // their own rim.
         const bool card = (material >= 1 && material <= 4) || (material >= 7 && material <= 10);
         const AxRim& ax = axRim();
