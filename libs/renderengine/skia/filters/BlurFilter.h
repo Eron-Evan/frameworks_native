@@ -104,6 +104,10 @@ public:
 
     bool drawsPlainBlur() const { return !mLiquidGlass; }
 
+    // Liquid Glass (material 0) under white text: bright backdrops are toned down. The client's
+    // BackgroundBlurDrawable.MATERIAL_GLASS_DIMMED.
+    static constexpr int32_t kDimmedGlassMaterial = 13;
+
     // Whether a rounded region of this material samples the unblurred input whatever its radius.
     bool glassSamplesInput(int32_t material) const;
 

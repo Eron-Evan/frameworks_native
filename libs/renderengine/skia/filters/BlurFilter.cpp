@@ -95,6 +95,7 @@ const SkString kEffectSource_LiquidGlassEffect(LENS_SKSL R"(
     uniform float gain;
     uniform float lift;
     uniform float edgeClear;
+    uniform float2 cap;
 
     float roundRect(float2 p, float2 c, float2 h, float r) {
         float2 q = abs(p - c) - (h - r);
@@ -125,6 +126,12 @@ const SkString kEffectSource_LiquidGlassEffect(LENS_SKSL R"(
         half l = dot(rgb, half3(0.2126, 0.7152, 0.0722));
         rgb = mix(half3(l), rgb, half(saturation));
         rgb = rgb * half(gain) + half(lift);
+        // Level off from cap.x, below cap.y, so white text stays readable over bright backdrops.
+        half luma = dot(rgb, half3(0.2126, 0.7152, 0.0722));
+        if (cap.y > cap.x && luma > half(cap.x)) {
+            half room = half(cap.y - cap.x);
+            rgb *= (half(cap.x) + room * (1.0 - exp((half(cap.x) - luma) / room))) / luma;
+        }
 
         float facing = dot(n, normalize(float2(-0.6, -1.0)));
         float edge = pow(t, 6.0);
@@ -476,7 +483,7 @@ void BlurFilter::setDisplay(const std::string& namePlusId) {
 }
 
 bool BlurFilter::glassSamplesInput(int32_t material) const {
-    return mLiquidGlass && material == 0 && !(mCosGlassEffect != nullptr && cosGlassStyle());
+    return mLiquidGlass && (material == 0 || material == kDimmedGlassMaterial) && !(mCosGlassEffect != nullptr && cosGlassStyle());
 }
 
 // The rim lens of a glass slab (see LENS_SKSL), in the region's own coordinates. A zero shift
@@ -612,7 +619,7 @@ static float densityScale() {
 // so is every other rounded slab outside COS's own materials. ColorOS's glass is frosted only.
 static bool iosGlass(const SkRRect& region, int32_t material, bool liquidGlass) {
     if (region.isRect() || !liquidGlass || cosGlassStyle()) return false;
-    return material == 11 || material == 0;
+    return material == 11 || material == 0 || material == BlurFilter::kDimmedGlassMaterial;
 }
 
 static GlassLens glassLens(const SkRRect& region, int32_t material, bool liquidGlass) {
@@ -860,6 +867,11 @@ void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
     const auto blurShader = blurredImage->makeShader(SkTileMode::kMirror, SkTileMode::kMirror,
                                                      linearSampling, &blurMatrix);
 
+    // The same glass otherwise, so everything below handles it as material 0. The ColorOS style
+    // is dark enough on its own.
+    const bool dimmed = material == kDimmedGlassMaterial;
+    if (dimmed) material = 0;
+
     if (material == 0 && mLiquidGlass && mCosGlassEffect != nullptr && cosGlassStyle()) {
         material = effectRegion.isRect() ? 5 : 1;
     }
@@ -962,6 +974,8 @@ void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
         applyGlassTint(gain, lift);
         glass.uniform("gain") = gain;
         glass.uniform("lift") = lift;
+        glass.uniform("cap") = slab && dimmed ? SkV2{tune("slab_knee", 0.12f), tune("slab_cap", 0.26f)}
+                                              : SkV2{0.0f, 0.0f};
         paint.setShader(glass.makeShader());
         if (slab) {
             paint.setAntiAlias(true);

@@ -1795,7 +1795,10 @@ void SkiaRenderEngine::drawLayersInternal(
                     ftl::SmallMap<uint32_t, BlurRegionList, 2> regionsPerRadius;
                     for (const bool panel : {true, false}) {
                         for (const BlurRegion& region : layer.blurRegions) {
-                            if (region.blurRadius > 0 && (region.material >= 5) == panel) {
+                            // Dimmed glass is a tile, drawn over the panels like material 0.
+                            const bool isPanel = region.material >= 5 &&
+                                    region.material != BlurFilter::kDimmedGlassMaterial;
+                            if (region.blurRadius > 0 && isPanel == panel) {
                                 const auto& [entry, _] =
                                         regionsPerRadius.try_emplace(region.blurRadius,
                                                                      BlurRegionList());
