@@ -249,7 +249,7 @@ const SkString kEffectSource_CosGlassEffect(LENS_SKSL R"(
         }
         return c;
     }
-    // SynkLab's edge highlight (Settings.Global ax_blur_rim_*), as the client painter
+    // AeonLab's edge highlight (Settings.Global ax_blur_rim_*), as the client painter
     // draws it: axRim[0] 1 frosted, 2 directional; see BlurFilter::drawBlurRegion.
     float axEdgeProfile(float x) {
         if (x <= 0.0 || x >= 1.0) return 0.0;
@@ -501,7 +501,7 @@ static float refractionStrength() {
     return std::max(tune("lens", amount * 0.015f), 0.0f);
 }
 
-// SynkLab's appearance sliders, in percent, set by the window manager.
+// AeonLab's appearance sliders, in percent, set by the window manager.
 static int lookPercent(CachedProperty& prop, int fallback, int lo, int hi) {
     const std::string& value = prop.get();
     return std::clamp(value.empty() ? fallback : std::atoi(value.c_str()), lo, hi);
@@ -528,7 +528,7 @@ static void applyGlassTint(float& gain, float& lift) {
     }
 }
 
-// SynkLab's edge highlight, mirrored by the window manager from Settings.Global
+// AeonLab's edge highlight, mirrored by the window manager from Settings.Global
 // ax_blur_rim_*: style (0 frosted, 1 directional), strength %, light angle, light %, opposite %,
 // angle range %, glass edge (0.1 dp), glass edge power (0.1), top %, bottom %, side %,
 // edge (0.1 dp), glow depth (0.1 dp), glow %, corner width %, corner alpha %, corner taper (0.1),
@@ -581,7 +581,7 @@ static const AxRim& axRim() {
     return rim;
 }
 
-// SynkLab's blur tint (Settings.Global ax_blur_tint_override_*), resolved to hex ARGB
+// AeonLab's blur tint (Settings.Global ax_blur_tint_override_*), resolved to hex ARGB
 // by the window manager. Empty when off.
 static SkV4 axTint() {
     static CachedProperty prop("persist.sys.synkaeon.liquid_glass_ax_tint");
@@ -895,7 +895,7 @@ void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
         const float corner = effectRegion.radii(SkRRect::kUpperLeft_Corner).fX;
         float edge[16] = {};
         float glow[9] = {};
-        // The cards' materials take SynkLab's edge highlight and tint in place of
+        // The cards' materials take AeonLab's edge highlight and tint in place of
         // their own rim.
         const bool card = (material >= 1 && material <= 4) || (material >= 7 && material <= 10);
         const AxRim& ax = axRim();
